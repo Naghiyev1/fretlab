@@ -528,16 +528,23 @@ function compileNow() {
 }
 const compileSoon = debounce(compileNow, 350);
 
+/* small, closable notice in the bottom-right corner */
 function showEngineBanner(res) {
   const b = $('#engine-banner');
   if (res.score && !res.safeBars?.length) { b.hidden = true; return; }
+  const bars = res.safeBars || [];
+  const sig = res.score ? bars.join(',') : 'fail';
+  if (cur && localStorage.getItem('fl-notice-' + cur.id) === sig) { b.hidden = true; return; }
   const items = res.error?.items?.length ? res.error.items : [{ message: res.error?.message || 'Unknown problem' }];
   const detail = items.map(i => `${i.line != null ? `Line ${i.line}${i.col != null ? `:${i.col}` : ''} · ` : ''}${i.message}${i.code ? ` (${i.code})` : ''}`).join('\n');
-  const bars = res.safeBars || [];
+  const list = bars.slice(0, 6).map(i => i + 1).join(', ') + (bars.length > 6 ? '…' : '');
   const msg = res.score
-    ? `Some techniques in bar${bars.length > 1 ? 's' : ''} ${bars.slice(0, 8).map(i => i + 1).join(', ')}${bars.length > 8 ? '…' : ''} can't be played back yet, so those bars play without them. Your tab is saved exactly as you wrote it.`
-    : "Playback couldn't be updated, but your edits are saved. Undo the last change or check the details.";
-  b.innerHTML = `<span>${esc(msg)}</span><details><summary>Details (send these to your developer)</summary><pre>${esc(detail)}</pre></details>`;
+    ? `${bars.length === 1 ? 'Bar' : 'Bars'} ${list} play back without some techniques.`
+    : "Playback couldn't be updated. Your edits are saved.";
+  b.innerHTML = `<div class="eb-row"><span>⚠ ${esc(msg)}</span><button class="eb-x" type="button" title="Hide" aria-label="Hide">×</button></div>
+    <details><summary>Details</summary><pre>${esc(detail)}</pre><button class="btn xs" type="button" id="eb-copy">Copy details</button></details>`;
+  b.querySelector('.eb-x').onclick = () => { if (cur) localStorage.setItem('fl-notice-' + cur.id, sig); b.hidden = true; editor.focus(); };
+  b.querySelector('#eb-copy').onclick = () => navigator.clipboard?.writeText(detail).then(() => toast('Details copied'), () => {});
   b.hidden = false;
 }
 
@@ -592,7 +599,7 @@ function buildToolbar() {
   $('#tb-fret').classList.toggle('on', fretOpen);
 }
 const closeMenus = () => $$('.dd-menu.open').forEach(m => m.classList.remove('open'));
-$('#tb-edit').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // keep focus in the editor
+$('#tb-edit').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
 $('#tb-edit').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.classList.contains('dd-btn')) {
@@ -869,7 +876,7 @@ document.addEventListener('keydown', e => {
   const ae = document.activeElement, inEditor = ae === $('#tab-editor');
   if (!inEditor && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(ae?.tagName || '')) return;
   if (e.code === 'Space') { e.preventDefault(); api.playPause(); return; }
-  if (inEditor) return;                                    // the editor handles its own keys
+  if (inEditor) return;
   if (e.key === 'l' || e.key === 'L') toggleChip('#pl-loop');
   else if (e.key === '-') nudgeSpeed(-5);
   else if (e.key === '=' || e.key === '+') nudgeSpeed(5);
