@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fretlab · free guitar tab studio</title>
-<meta name="description" content="Write, upload and play guitar tabs with bends, hammer-ons and slides. Slow down, loop and play along with YouTube. Free, no account.">
+<meta name="description" content="Write, upload and play guitar tabs with bends, hammer-ons and slides. Click and type to edit. Slow down, loop and play along with YouTube. Free, no account.">
 <meta name="theme-color" content="#0d0f13">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5a524'/%3E%3Ctext x='16' y='23' font-size='20' font-family='Arial' font-weight='900' text-anchor='middle' fill='%231a1204'%3EF%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.js"></script>
 </head>
@@ -21,7 +21,7 @@
     <a href="#/studio" data-view="studio">Studio</a>
     <a href="#/setlists" data-view="setlists">Setlists</a>
     <a href="#/transcribe" data-view="transcribe">Audio → Tab <span class="pill">beta</span></a>
-    <a href="#/help" data-view="help">Cheat sheet</a>
+    <a href="#/help" data-view="help">Help</a>
   </nav>
 </header>
 
@@ -66,16 +66,20 @@
         <input id="meta-title" class="title-in" placeholder="Untitled" autocomplete="off" aria-label="Title">
         <input id="meta-artist" class="artist-in" placeholder="Artist" autocomplete="off" aria-label="Artist">
       </div>
+      <div class="seg" id="mode-seg" role="group" aria-label="View">
+        <button data-mode="edit" data-icon="pencil">Edit</button><button data-mode="sheet" data-icon="music">Sheet music</button>
+      </div>
       <div class="row wrap-row">
+        <button class="icon-btn" id="btn-settings" title="Song settings: tempo, tuning, sound" aria-label="Song settings" data-icon="sliders"></button>
         <button class="icon-btn" id="btn-fav" title="Favorite" aria-label="Favorite"></button>
         <button class="btn sm" id="btn-addlist" data-icon="listPlus">Setlist</button>
         <button class="btn sm" id="btn-share" data-icon="share">Share</button>
         <div class="dropdown">
           <button class="btn sm" id="btn-export" data-icon="download" aria-haspopup="true">Download</button>
           <div class="dropdown-menu" id="export-menu" role="menu">
-            <button data-exp="atex" role="menuitem">Text tab (.atex)</button>
             <button data-exp="gp" role="menuitem">Guitar Pro (.gp)</button>
             <button data-exp="midi" role="menuitem">MIDI (.mid)</button>
+            <button data-exp="atex" role="menuitem">Text tab (.atex)</button>
             <button data-exp="print" role="menuitem">Print / save as PDF</button>
           </div>
         </div>
@@ -83,64 +87,84 @@
       </div>
     </div>
 
-    <div class="studio-body" id="studio-body">
-      <aside class="editor" id="editor" aria-label="Tab editor">
-        <div>
-          <div class="ed-label">Note length</div>
-          <div class="row sm-gap">
-            <div class="seg" id="dur-seg" role="group" aria-label="Note length">
-              <button data-d="1" title="Whole">1</button><button data-d="2" title="Half">½</button><button data-d="4" title="Quarter">¼</button>
-              <button data-d="8" class="on" title="Eighth">⅛</button><button data-d="16" title="Sixteenth">1/16</button><button data-d="32" title="Thirty-second">1/32</button>
-            </div>
-            <button class="btn xs toggle" id="dot-btn" title="Dotted note" aria-pressed="false">Dotted</button>
-          </div>
-        </div>
-        <div>
-          <div class="ed-label">Click the fretboard to add notes <span class="muted">(added at the text cursor)</span></div>
-          <div class="fretboard" id="fretboard"></div>
-          <div class="row sm-gap wrap-row">
-            <button class="btn xs" id="ins-rest">Rest</button>
-            <button class="btn xs" id="ins-bar">| New bar</button>
-            <button class="btn xs toggle" id="ins-chord" aria-pressed="false">Chord mode</button>
-            <span class="muted small">Ctrl/⌘+Z undoes</span>
-          </div>
-        </div>
-        <div>
-          <div class="ed-label">Techniques <span class="muted">(click just after a note, then pick)</span></div>
-          <div class="fx" id="fx"></div>
+    <!-- edit toolbar -->
+    <div class="tb" id="tb-edit">
+      <div class="seg" id="tb-dur" role="group" aria-label="Note length">
+        <button data-dur="1" title="Whole note">1</button><button data-dur="2" title="Half note">½</button><button data-dur="4" title="Quarter note">¼</button>
+        <button data-dur="8" title="Eighth note" class="on">⅛</button><button data-dur="16" title="Sixteenth note">1/16</button><button data-dur="32" title="32nd note">1/32</button>
+      </div>
+      <button class="tbb" id="tb-dot" data-cmd="dot" title="Dotted note (.)">Dotted</button>
+      <button class="tbb" id="tb-tup" data-cmd="tup" title="Triplet">Triplet</button>
+      <span class="tb-sep"></span>
+      <button class="tbb" data-cmd="rest" title="Turn this beat into a rest (R)">Rest</button>
+      <button class="tbb" id="tb-tie" data-cmd="tie" title="Hold the previous note on this string (I)">Tie</button>
+      <span class="tb-sep"></span>
+      <div class="dd"><button class="tbb dd-btn" id="tb-bend">Bend ▾</button><div class="dd-menu" id="menu-bend"></div></div>
+      <button class="tbb" data-fx="h" title="Hammer-on / pull-off into the next note on this string (H)">Hammer/Pull</button>
+      <div class="dd"><button class="tbb dd-btn" id="tb-slide">Slide ▾</button><div class="dd-menu" id="menu-slide"></div></div>
+      <div class="dd"><button class="tbb dd-btn" id="tb-vib">Vibrato ▾</button><div class="dd-menu" id="menu-vib"></div></div>
+      <button class="tbb" data-fx="pm" title="Palm mute (M)">Palm mute</button>
+      <button class="tbb" data-fx="x" title="Dead / muted note (X)">Dead</button>
+      <div class="dd"><button class="tbb dd-btn" id="tb-more">More ▾</button><div class="dd-menu" id="menu-more"></div></div>
+      <span class="tb-sep"></span>
+      <div class="dd"><button class="tbb dd-btn">Bar ▾</button><div class="dd-menu" id="menu-bar"></div></div>
+      <span class="grow"></span>
+      <button class="icon-btn sm ghost" data-cmd="undo" title="Undo (Ctrl+Z)" aria-label="Undo" data-icon="undo"></button>
+      <button class="icon-btn sm ghost" data-cmd="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" data-icon="redo"></button>
+      <button class="tbb" id="tb-hear" data-ui="1" title="Hear each note as you enter it" data-icon="volume">Sound</button>
+      <button class="tbb" id="tb-fret" data-ui="1" title="Show a fretboard you can click">Fretboard</button>
+      <button class="tbb" id="tb-keys" data-ui="1" title="Keyboard shortcuts (?)" data-icon="keyboard">Keys</button>
+    </div>
+
+    <!-- sheet toolbar -->
+    <div class="tb" id="tb-sheet" hidden>
+      <select id="track-sel" class="input sm" hidden aria-label="Track"></select>
+      <label class="small muted row sm-gap" id="solo-wrap" hidden><input type="checkbox" id="track-solo"> Only hear this track</label>
+      <div class="seg" id="view-seg" role="group" aria-label="Display"><button data-v="tab" class="on">Tab</button><button data-v="both">Tab + Notes</button></div>
+      <div class="seg"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button><button id="zoom-val" disabled>100%</button><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button></div>
+      <button class="tbb" id="btn-layout">Single line</button>
+      <span class="grow"></span>
+      <button class="btn xs primary" id="btn-edit-track" hidden data-icon="pencil">Edit this track</button>
+    </div>
+
+    <div class="canvas mode-edit" id="canvas">
+      <div class="engine-banner" id="engine-banner" hidden></div>
+      <div class="tab-editor" id="tab-editor" aria-label="Tab editor. Click a spot on a string and type a fret number."></div>
+      <div class="text-mode" id="text-mode">
+        <div class="text-head">
+          <b>Text tab</b>
+          <p class="muted small">This tab is in the old text format. Fix any problem shown below, then open it in the visual editor. Drafts from Audio → Tab now open straight in the visual editor, so you can also just generate it again.</p>
+          <button class="btn sm primary" id="btn-to-visual" disabled>Open in visual editor</button>
         </div>
         <div class="code-ed">
           <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
           <textarea id="tex" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Tab text"></textarea>
         </div>
         <div class="status" id="tex-status" role="status"></div>
-      </aside>
-
-      <div class="score">
-        <div class="score-tools">
-          <select id="track-sel" class="input sm" hidden aria-label="Track"></select>
-          <label class="small muted row sm-gap" id="solo-wrap" hidden><input type="checkbox" id="track-solo"> Only hear this track</label>
-          <div class="seg" id="view-seg" role="group" aria-label="Display"><button data-v="tab" class="on">Tab</button><button data-v="both">Tab + Notes</button></div>
-          <div class="seg"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button><button id="zoom-val" disabled>100%</button><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button></div>
-          <button class="btn xs ghost" id="btn-layout">Single line</button>
-          <span class="grow"></span>
-          <button class="btn xs" id="btn-edit-text" hidden>Edit as text</button>
-          <button class="btn xs ghost" id="btn-toggle-editor">Hide editor</button>
-        </div>
-        <div class="viewport" id="viewport">
-          <div class="stale-banner" id="stale-banner" hidden>
-            <span>There's a mistake in the text, so this shows the last version that worked.</span>
-            <button class="link" id="stale-goto">Show me</button>
-          </div>
-          <div class="score-msg" id="score-loading" hidden><div class="spinner"></div><span class="muted">Drawing your tab…</span></div>
-          <div class="score-msg err" id="score-error" hidden>
-            <b id="score-error-title">This tab couldn't be drawn</b>
-            <p id="score-error-msg"></p>
-            <button class="btn sm" id="score-error-goto" hidden>Show me the line</button>
-          </div>
-          <div class="paper hide" id="paper"><div id="at"></div></div>
-        </div>
       </div>
+      <div class="viewport" id="viewport">
+        <div class="stale-banner" id="stale-banner" hidden>
+          <span>There's a mistake in the text, so this shows the last version that worked.</span>
+          <button class="link" id="stale-goto">Show me</button>
+        </div>
+        <div class="score-msg" id="score-loading" hidden><div class="spinner"></div><span class="muted">Drawing your tab…</span></div>
+        <div class="score-msg err" id="score-error" hidden>
+          <b id="score-error-title">This tab couldn't be drawn</b>
+          <p id="score-error-msg"></p>
+          <button class="btn sm" id="score-error-goto" hidden>Show me the line</button>
+        </div>
+        <div class="paper hide" id="paper"><div id="at"></div></div>
+      </div>
+    </div>
+
+    <div class="fretpanel" id="fretpanel" hidden>
+      <div class="fretboard" id="fretboard"></div>
+      <label class="small muted row sm-gap"><input type="checkbox" id="fb-advance" checked> Move to the next beat after each note (untick to build chords)</label>
+    </div>
+
+    <div class="hint-bar" id="hint-bar">
+      <span id="cur-info"></span>
+      <span><b>Click</b> a string, <b>type</b> the fret · <b>← →</b> move · <b>↑ ↓</b> string · <b>Del</b> remove · <b>H</b> hammer · <b>B</b> bend · <b>V</b> vibrato · <b>S</b> slide · <b>M</b> palm mute · <b>+ / −</b> longer/shorter · <b>Ctrl+Z</b> undo · <b>?</b> all keys</span>
     </div>
 
     <div class="drawer" id="backing" hidden>
@@ -161,7 +185,7 @@
           <label><input type="checkbox" id="bk-mute"> Mute the tab sound and play along with the recording</label>
           <label>Bar 1 starts at <input type="number" id="bk-offset" class="input xs-in" value="0" step="0.05" min="0"> sec
             <button class="btn xs" id="bk-now">Use current time</button></label>
-          <p class="muted small">Pause the video exactly where bar 1 begins and press “Use current time”. Sync is tightest when the tab's tempo matches the recording. Use the big play button so both stay together.</p>
+          <p class="muted small">Pause the video exactly where bar 1 begins and press “Use current time”. Sync is tightest when the tab's tempo matches the recording.</p>
         </div>
       </div>
     </div>
@@ -171,6 +195,7 @@
         <button class="play-btn" id="pl-play" disabled title="Play / pause (Space)" aria-label="Play"></button>
         <button class="icon-btn" id="pl-stop" title="Back to start" aria-label="Back to start" data-icon="back"></button>
         <div class="pl-time"><span id="pl-cur">0:00</span><span class="muted"> / </span><span id="pl-end">0:00</span></div>
+        <span class="sf-load" id="sf-load">Loading sounds… <span id="sf-pct">0%</span></span>
       </div>
       <div class="pl-progress" id="pl-progress" title="Click to jump" role="slider" aria-label="Position"><div id="pl-fill"></div></div>
       <div class="pl-ctrls">
@@ -180,7 +205,7 @@
           <b id="speed-val">100%</b>
           <div class="seg xs"><button data-sp="50">50</button><button data-sp="75">75</button><button data-sp="100">100</button></div>
         </div>
-        <button class="chip-t" id="pl-loop" title="Loop (L). Drag across bars to loop just that part" data-icon="repeat">Loop</button>
+        <button class="chip-t" id="pl-loop" title="Loop. Select beats in the editor to loop just those." data-icon="repeat">Loop</button>
         <button class="chip-t" id="pl-metro">Metronome</button>
         <button class="chip-t" id="pl-countin">Count-in</button>
         <label class="vol small muted">Vol <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume"></label>
@@ -192,7 +217,6 @@
           <label class="small muted"><input type="checkbox" id="set-auto" checked> Auto-next</label>
         </div>
       </div>
-      <div class="sf-load" id="sf-load">Loading guitar sounds… <span id="sf-pct">0%</span></div>
     </div>
   </div>
 </section>
@@ -215,8 +239,8 @@
 <section class="view" id="view-transcribe">
   <div class="wrap narrow">
     <h1>Audio → Lead tab <span class="pill">beta</span></h1>
-    <p class="muted">Turn a recording into a playable lead tab, for example a vocal melody or a solo. It runs entirely in your browser with Spotify's open-source Basic Pitch model, so your audio is never uploaded.</p>
-    <div class="card note"><b>Best results:</b> an isolated part (a solo, a vocal stem, or you playing or humming). Full band mixes work too, but give a rougher draft to clean up in the Studio. A 4-minute song takes about a minute. Please only use audio you have the right to use.</div>
+    <p class="muted">Turn a recording into an editable lead tab, for example a vocal melody or a solo. It runs entirely in your browser with Spotify's open-source Basic Pitch model, so your audio is never uploaded.</p>
+    <div class="card note"><b>Best results:</b> an isolated part (a solo, a vocal stem, or you playing or humming). Full band mixes work too, but give a rougher draft. The draft opens in the editor so you can fix notes by clicking them. A 4-minute song takes about a minute. Please only use audio you have the right to use.</div>
     <div class="card form">
       <label class="drop" id="tr-drop"><input type="file" id="tr-file" accept="audio/*" hidden><span id="tr-file-name">Choose an audio file (mp3, wav, m4a, ogg)…</span></label>
       <audio id="tr-audio" controls hidden></audio>
@@ -240,7 +264,6 @@
     </div>
     <div class="card" id="tr-result" hidden>
       <div class="row wrap-row"><div class="grow"><b id="tr-summary"></b><div class="small muted" id="tr-sub"></div></div><button class="btn primary" id="tr-open">Open in Studio</button></div>
-      <pre class="code" id="tr-preview"></pre>
     </div>
   </div>
 </section>
@@ -248,30 +271,21 @@
 <!-- ───────── HELP ───────── -->
 <section class="view" id="view-help">
   <div class="wrap narrow help">
-    <h1>Cheat sheet</h1>
-    <p class="muted">Tabs are stored as alphaTex, a simple text format. The fretboard and technique buttons write it for you, but here's how it works.</p>
-    <div class="card"><h3>Basics</h3>
-      <table class="cheat">
-        <tr><th>What</th><th>Write</th><th>Meaning</th></tr>
-        <tr><td>Note</td><td><code>7.3</code></td><td>Fret 7 on string 3 (1 = high e … 6 = low E)</td></tr>
-        <tr><td>Length</td><td><code>:8</code></td><td>The following notes are 8ths (1, 2, 4, 8, 16, 32)</td></tr>
-        <tr><td>One note's length</td><td><code>7.3.16</code></td><td>Only this note is a 16th</td></tr>
-        <tr><td>Dotted</td><td><code>7.3.4{d}</code></td><td>Dotted quarter</td></tr>
-        <tr><td>Chord</td><td><code>(5.4 7.3 7.2).2</code></td><td>Notes struck together</td></tr>
-        <tr><td>Rest</td><td><code>r.4</code></td><td>Quarter rest</td></tr>
-        <tr><td>Tie</td><td><code>-.3</code></td><td>Keep holding the note on string 3</td></tr>
-        <tr><td>Bar line</td><td><code>|</code></td><td>Ends a bar</td></tr>
-        <tr><td>Triplets</td><td><code>5.3.8{tu 3} 7.3.8{tu 3} 5.2.8{tu 3}</code></td><td>Three in the space of two</td></tr>
-        <tr><td>Tempo</td><td><code>\tempo 120</code></td><td>Beats per minute (top of file)</td></tr>
-        <tr><td>Time signature</td><td><code>\ts (3 4)</code></td><td>Starts a bar in 3/4</td></tr>
-        <tr><td>Tuning</td><td><code>\tuning E4 B3 G3 D3 A2 D2</code></td><td>Drop D (high → low)</td></tr>
-        <tr><td>Comment</td><td><code>// chorus</code></td><td>Notes to yourself</td></tr>
-      </table>
+    <h1>Help</h1>
+    <div class="card"><h3>Writing a tab</h3>
+      <ol class="steps">
+        <li>Press <b>New tab</b>. You get empty bars ready to fill.</li>
+        <li><b>Click a spot on a string line.</b> The top line is the thin high e string, the bottom one the thick low E.</li>
+        <li><b>Type the fret number.</b> Type 1 then 2 quickly for fret 12.</li>
+        <li>Press <b>→</b> (or Enter) to go to the next beat. A new bar appears automatically at the end.</li>
+        <li>Pick a <b>note length</b> in the toolbar (¼, ⅛, 1/16…). It changes the selected beat and becomes the length for new beats.</li>
+        <li><b>Click a note, then a technique</b> (Bend, Hammer/Pull, Slide…) or press its key.</li>
+        <li>For chords, type notes on several strings at the same beat (use ↑ ↓ to change string).</li>
+        <li><b>Drag across beats</b> to select them, then copy (Ctrl+C), paste (Ctrl+V) or loop them while practising.</li>
+      </ol>
+      <p class="muted small">Prefer the mouse? Turn on <b>Fretboard</b> in the toolbar and click notes on it. It works great on phones too.</p>
     </div>
-    <div class="card"><h3>Techniques</h3><table class="cheat" id="fx-cheat"></table></div>
-    <div class="card"><h3>Shortcuts</h3>
-      <p><code>Space</code> play/pause · <code>L</code> loop · <code>−</code>/<code>+</code> speed · <code>Ctrl/⌘ + S</code> save. Drag across bars in the tab to loop just that section. The browser's back and forward buttons work everywhere.</p>
-    </div>
+    <div class="card"><h3>Keyboard shortcuts</h3><div id="help-keys"></div></div>
     <div class="card"><h3>Your data</h3>
       <p class="muted">Tabs, favorites and setlists are saved in this browser only. Use <b>Back up</b> in the Library to move them to another device or keep a copy.</p>
       <p class="muted small">Built with <a href="https://alphatab.net" target="_blank" rel="noopener">alphaTab</a> (MPL-2.0), <a href="https://basicpitch.spotify.com" target="_blank" rel="noopener">Spotify Basic Pitch</a> (Apache-2.0) and <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> icons (ISC).</p>
@@ -280,12 +294,57 @@
 </section>
 </main>
 
+<!-- ───────── DIALOGS ───────── -->
 <dialog id="dlg-list" class="dlg" aria-labelledby="dlg-list-h">
   <h3 id="dlg-list-h">Add to setlist</h3>
   <div id="dlg-list-items" class="dlg-list"></div>
   <div class="row"><input id="dlg-new-name" class="input grow" placeholder="New setlist name" aria-label="New setlist name"><button type="button" class="btn sm primary" id="dlg-new-btn">Create & add</button></div>
   <div class="row end"><button type="button" class="btn ghost sm" id="dlg-close">Close</button></div>
 </dialog>
+
+<dialog id="dlg-ask" class="dlg" aria-labelledby="ask-title">
+  <h3 id="ask-title"></h3>
+  <input id="ask-input" class="input" style="width:100%" aria-labelledby="ask-title">
+  <div class="row end"><button type="button" class="btn ghost sm" id="ask-cancel">Cancel</button><button type="button" class="btn sm primary" id="ask-ok">OK</button></div>
+</dialog>
+
+<dialog id="dlg-settings" class="dlg" aria-labelledby="set-h">
+  <h3 id="set-h">Song settings</h3>
+  <div class="form-rows">
+    <label>Tempo (beats per minute)<input type="number" id="set-tempo" class="input" min="30" max="300"></label>
+    <label>Time signature
+      <span class="row sm-gap"><input type="number" id="set-tsn" class="input xs-in" min="1" max="16"> / <select id="set-tsd" class="input sm"><option>2</option><option>4</option><option>8</option><option>16</option></select></span>
+    </label>
+    <label>Tuning<select id="set-tuning" class="input"></select></label>
+    <label>Guitar sound<select id="set-sound" class="input"></select></label>
+  </div>
+  <div class="row end"><button type="button" class="btn ghost sm" id="set-cancel">Cancel</button><button type="button" class="btn sm primary" id="set-save">Save</button></div>
+</dialog>
+
+<dialog id="dlg-keys" class="dlg wide" aria-labelledby="keys-h">
+  <h3 id="keys-h">Keyboard shortcuts</h3>
+  <table class="cheat" id="keys-table">
+    <tr><th>Key</th><th>What it does</th></tr>
+    <tr><td><kbd>0</kbd>–<kbd>9</kbd></td><td>Set the fret on the selected string (type two digits quickly for 10–24)</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>Enter</kbd></td><td>Previous / next beat (a new bar is added at the end)</td></tr>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Higher / lower string</td></tr>
+    <tr><td><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></td><td>Select beats (or drag with the mouse)</td></tr>
+    <tr><td><kbd>Home</kbd> <kbd>End</kbd> · <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Start / end of bar · previous / next bar</td></tr>
+    <tr><td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Remove the note (Backspace on an empty spot moves back)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Backspace</kbd></td><td>Delete the whole beat</td></tr>
+    <tr><td><kbd>Insert</kbd></td><td>Insert an empty beat here</td></tr>
+    <tr><td><kbd>+</kbd> / <kbd>−</kbd> · <kbd>.</kbd></td><td>Longer / shorter note · dotted</td></tr>
+    <tr><td><kbd>R</kbd> · <kbd>I</kbd></td><td>Make a rest · tie to the previous note</td></tr>
+    <tr><td><kbd>H</kbd> · <kbd>B</kbd> · <kbd>V</kbd> · <kbd>S</kbd></td><td>Hammer/pull · bend (press again: full, release) · vibrato · slide</td></tr>
+    <tr><td><kbd>M</kbd> · <kbd>X</kbd> · <kbd>G</kbd> · <kbd>L</kbd></td><td>Palm mute · dead note · ghost note · let ring</td></tr>
+    <tr><td><kbd>N</kbd> · <kbd>T</kbd> · <kbd>A</kbd></td><td>Harmonic (press again: pinch, artificial) · tap · accent</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>C</kbd> <kbd>X</kbd> <kbd>V</kbd> · <kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Copy, cut, paste · duplicate bar</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Play / pause (starts from the selected beat)</td></tr>
+  </table>
+  <div class="row end"><button type="button" class="btn sm primary" id="keys-close">Got it</button></div>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="dropzone" class="dropzone" hidden>Drop to add to your library</div>
 <script type="module" src="app.js"></script>
