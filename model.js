@@ -94,7 +94,7 @@ export function setDuration(song, bi, ji, { d, dot, tup }) {
   const bar = song.bars[bi], beat = bar.beats[ji], old = beatTicks(beat);
   beat.d = d; beat.dot = dot ? 1 : 0; beat.tup = tup === 3 ? 3 : 0;
   let delta = beatTicks(beat) - old;
-  if (delta > 0) {                                   // longer: use up the empty beats right after it first
+  if (delta > 0) {
     const k = ji + 1;
     while (delta > 0 && k < bar.beats.length && isEmpty(bar.beats[k])) {
       const t = beatTicks(bar.beats[k]);
@@ -106,7 +106,7 @@ export function setDuration(song, bi, ji, { d, dot, tup }) {
 }
 export function insertBeats(song, bi, ji, beats, consume = false) {
   song.bars[bi].beats.splice(ji, 0, ...beats);
-  if (consume) {                                     // paste: overwrite empty space after the pasted beats
+  if (consume) {
     let need = beats.reduce((t, b) => t + beatTicks(b), 0), b = bi, j = ji + beats.length;
     while (need > 0 && b < song.bars.length) {
       const list = song.bars[b].beats;
@@ -145,23 +145,26 @@ function noteFx(n) {
   if (f.st) out.push('st');
   return out;
 }
-function beatTokens(b, safe) {
+/* ties can be written two ways; tieT = "fret.string{t}" instead of "-.string" */
+function beatTokens(b, safe, tieT) {
   const tail = [];
   if (b.tup === 3) tail.push('tu 3');
   if (!safe && b.tap && b.notes.length) tail.push('tt');
-  if (!b.notes.length) {                              // dotted rests are written as two plain rests
+  if (!b.notes.length) {
     if (b.dot) return [`r.${b.d}${blk(tail)}`, `r.${Math.min(b.d * 2, 64)}${blk(b.tup === 3 ? ['tu 3'] : [])}`];
     return [`r.${b.d}${blk(tail)}`];
   }
   if (b.dot) tail.unshift('d');
-  const base = n => (n.tie && !safe ? `-.${n.s}` : `${n.f}.${n.s}`);
+  const tied = n => n.tie && !safe;
+  const base = n => (tied(n) && !tieT ? `-.${n.s}` : `${n.f}.${n.s}`);
+  const fx = n => [...(tied(n) && tieT ? ['t'] : []), ...(safe ? [] : noteFx(n))];
   if (b.notes.length === 1) {
     const n = b.notes[0];
-    return [`${base(n)}.${b.d}${blk([...(safe ? [] : noteFx(n)), ...tail])}`];
+    return [`${base(n)}.${b.d}${blk([...fx(n), ...tail])}`];
   }
-  return [`(${b.notes.map(n => base(n) + blk(safe ? [] : noteFx(n))).join(' ')}).${b.d}${blk(tail)}`];
+  return [`(${b.notes.map(n => base(n) + blk(fx(n))).join(' ')}).${b.d}${blk(tail)}`];
 }
-export function serialize(song, { safe = new Set(), only = null, bare = false } = {}) {
+export function serialize(song, { safe = new Set(), only = null, bare = false, tieT = false } = {}) {
   const L = [`\\title "${q(song.title) || 'Untitled'}"`];
   if (q(song.artist)) L.push(`\\artist "${q(song.artist)}"`);
   L.push(`\\tempo ${Math.round(song.tempo) || 100}`, '\\track "Guitar"');
@@ -172,9 +175,9 @@ export function serialize(song, { safe = new Set(), only = null, bare = false } 
     const bar = song.bars[bi], ts = barTs(song, bi).join(' '), parts = [], m = [];
     if (ts !== prevTs) { parts.push(`\\ts (${ts})`); prevTs = ts; }
     const sf = safe === true || safe.has(bi);
-    bar.beats.forEach((b, j) => beatTokens(b, sf).forEach(t => { parts.push(t); m.push(j); }));
+    bar.beats.forEach((b, j) => beatTokens(b, sf, tieT).forEach(t => { parts.push(t); m.push(j); }));
     const gap = barCap(song, bi) - barUsed(bar);
-    if (gap > 0) fillRests(gap).forEach(r => { parts.push(beatTokens(r, true)[0]); m.push(-1); });
+    if (gap > 0) fillRests(gap).forEach(r => { parts.push(beatTokens(r, true, tieT)[0]); m.push(-1); });
     if (!m.length) { parts.push('r.1'); m.push(-1); }
     map[bi] = m;
     L.push(parts.join(' ') + (k < idx.length - 1 ? ' |' : ''));
@@ -211,20 +214,43 @@ export function diagnose(e, imp) {
   return { message: items[0]?.message || msg, line: items[0]?.line ?? null, items, raw: msg };
 }
 
-/* compile a song for the engine; if a bar uses something the engine can't read, play that bar plainly */
+/* compile a song for the engine. If something can't be read, find exactly which bars
+   (checked together with the bars before them, so held notes keep their context)
+   and play only those bars without their techniques. */
 export function compile(song) {
-  const full = serialize(song), r = parseTex(full.tex);
-  if (r.score) return { ...full, score: r.score, safeBars: [] };
-  const bad = new Set();
-  song.bars.forEach((_, bi) => { if (!parseTex(serialize(song, { only: [bi] }).tex).score) bad.add(bi); });
-  const tries = [];
-  if (bad.size) tries.push({ safe: bad });
-  tries.push({ safe: true }, { safe: true, bare: true });
-  for (const opt of tries) {
-    const s = serialize(song, opt), p = parseTex(s.tex);
-    if (p.score) return { ...s, score: p.score, safeBars: opt.safe === true ? song.bars.map((_, i) => i) : [...opt.safe], error: r.error };
+  const n = song.bars.length, all = song.bars.map((_, i) => i);
+  const tryIt = opts => { const s = serialize(song, opts); return { s, p: parseTex(s.tex) }; };
+  const first = tryIt({});
+  if (first.p.score) return { ...first.s, score: first.p.score, safeBars: [] };
+  const alt = tryIt({ tieT: true });
+  if (alt.p.score) return { ...alt.s, score: alt.p.score, safeBars: [] };
+
+  let best = null;
+  for (const tieT of [false, true]) {
+    const safe = new Set();
+    const ok = k => !!parseTex(serialize(song, { safe, tieT, only: all.slice(0, k) }).tex).score;
+    let lo = 0;
+    for (let guard = 0; guard <= n; guard++) {
+      if (ok(n)) {
+        const s = serialize(song, { safe, tieT }), p = parseTex(s.tex);
+        if (p.score && (!best || safe.size < best.safeBars.length)) best = { ...s, score: p.score, safeBars: [...safe].sort((a, b) => a - b), error: first.p.error };
+        break;
+      }
+      let hi = n;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; }
+      const bad = hi - 1;
+      if (safe.has(bad)) break;
+      safe.add(bad);
+      lo = bad;
+    }
+    if (best && !best.safeBars.length) break;
   }
-  return { ...full, score: null, safeBars: [], error: r.error };
+  if (best) return best;
+  for (const opt of [{ safe: true }, { safe: true, bare: true }]) {
+    const { s, p } = tryIt(opt);
+    if (p.score) return { ...s, score: p.score, safeBars: all, error: first.p.error };
+  }
+  return { ...first.s, score: null, safeBars: [], error: first.p.error };
 }
 
 /* ───────── engine score → model (uploads, old text tabs) ───────── */
